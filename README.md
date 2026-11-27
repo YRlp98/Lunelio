@@ -42,21 +42,20 @@ I’m working on improvements and new features.
 
 ## Preview
 
-![Lunelio’s small, medium, and large widgets on the macOS desktop, with the medium widget also in Notification Center](Docs/Images/lunelio-desktop.webp)
+<p align="center">
+  <img src="Docs/Images/lunelio-desktop.webp" alt="Lunelio widgets on the macOS desktop and in Notification Center" width="1120">
+</p>
 
 <details>
-  <summary>Light and dark appearance, and Settings</summary>
+  <summary>Light and dark appearance, and video</summary>
 
   <p align="center">
-    <img src="Docs/Images/widget-themes.webp" alt="Lunelio’s small, medium, and large widgets in light and dark appearance, showing Breathing Stone by Tenno" width="1120">
+    <img src="Docs/Images/widget-themes.webp" alt="Lunelio’s small, medium, and large widgets in light and dark appearance" width="1120">
   </p>
 
-  <p align="center">
-    <img src="Docs/Images/settings.webp" alt="Lunelio Settings with Spotify Desktop and Chrome connection options" width="490">
-  </p>
+[![Watch the Lunelio demo on YouTube](https://i.ytimg.com/vi/x3gZU8NNUTI/maxresdefault.jpg)](https://www.youtube.com/watch?v=x3gZU8NNUTI)
+
 </details>
-
-<!-- Add a demo GIF here when available. -->
 
 ## How to use
 
