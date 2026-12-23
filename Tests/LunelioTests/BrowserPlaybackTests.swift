@@ -382,6 +382,74 @@ func browserExpiryTests() {
     #expect(updates == 2)
 }
 
+@Test("A silent browser expires without desktop polling and can reconnect")
+@MainActor
+func scheduledBrowserExpiry() async throws {
+    let browser = BrowserPlayback(snapshotLifetime: 0.1)
+    let report = BrowserMessage(kind: "snapshot", session: "a",
+        snapshot: BrowserSnapshot(tab: 1, playback: Playback(title: "Song")))
+    for _ in 0..<2 {
+        _ = browser.receive(report)
+        #expect(browser.hasPlayer)
+        for _ in 0..<100 where browser.hasPlayer { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(!browser.hasPlayer)
+    }
+}
+
+@Test("Steady Chrome playback sends heartbeats while changes and failed reports send immediately")
+@MainActor
+func browserSnapshotFrequency() async throws {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let source = try String(contentsOf: root.appendingPathComponent("BrowserExtension/content-tail.js"), encoding: .utf8)
+    let context = try #require(JSContext())
+    context.evaluateScript("""
+        let count = 0, last, failed = false, done = false, timer;
+        const state = {title:'Song', artist:'Artist', playing:true, position:0, updated:100, duration:240, canControl:true};
+        function readPlayback() { return {...state}; }
+        const chrome = {runtime:{onMessage:{addListener(){}}, async sendMessage({playback}) {
+          count++;
+          if (failed) throw new Error('disconnected');
+          last = playback;
+          return {ok:true};
+        }}};
+        function setInterval(cb) { timer = cb; }
+        function MutationObserver() {}
+        const document = { querySelector: () => null };
+        """)
+    context.evaluateScript(source)
+    context.evaluateScript("""
+        const failures = [];
+        async function check(change, expectedReports) {
+          const before = count;
+          Object.assign(state, change);
+          await timer();
+          if (count - before !== expectedReports) failures.push(JSON.stringify(change));
+        }
+        (async () => {
+          for (let t = 2; t <= 10; t += 2) {
+            await check({position:t, updated:100+t}, t === 10 ? 1 : 0);
+          }
+          await check({position:70}, 1);
+          await check({playing:false}, 1);
+          await check({updated:115}, 0);
+          await check({updated:120}, 1);
+          for (const change of [{position:72},
+                                {playing:true}, {title:'Next'}, {artist:'Other'}, {artwork:'cover'},
+                                {canControl:false}, {duration:241}, {trackURL:'track'}]) {
+            await check(change, 1);
+          }
+          failed = true; state.title = 'Retry'; await timer();
+          failed = false; await timer(); done = true;
+        })();
+        """)
+    for _ in 0..<100 where context.evaluateScript("done")?.toBool() != true {
+        try await Task.sleep(for: .milliseconds(5))
+    }
+    #expect(context.exception == nil, "\(context.exception?.toString() ?? "")")
+    #expect(context.evaluateScript("failures.join(',')")?.toString() == "")
+    #expect(context.evaluateScript("last.title")?.toString() == "Retry")
+}
+
 @Test("Browser seek commands reach both endpoints and reject invalid percentages", arguments: zip(
     stride(from: 0, through: 100, by: 10).map { "seek\($0)" } + ["seek-10", "seek1", "seek01", "seek37", "seek99", "seek101", "seek110", "seekNaN", "seek50/next"],
     Array(stride(from: 0, through: 100, by: 10)) + Array(repeating: -1, count: 9)
@@ -470,7 +538,7 @@ func browserArtworkTests() throws {
               title: fixture.metadataTitle, artist: 'Artist', artwork: fixture.artwork
             } } };
             """)
-        let result = context.evaluateScript(source)
+        let result = context.evaluateScript("JSON.stringify(\(source))")
         #expect(context.exception == nil, "\(context.exception?.toString() ?? "")")
         let data = Data(try #require(result?.toString()).utf8)
         let playback = try Playback.decode(data)

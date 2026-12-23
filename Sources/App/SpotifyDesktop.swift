@@ -5,6 +5,7 @@ import Carbon
 // on one serial executor rather than blocking the app's UI or widget server.
 actor SpotifyDesktop {
     static let bundleID = "com.spotify.client"
+    private var playbackScript: NSAppleScript?
 
     enum ConnectionError: LocalizedError {
         case permissionRequired, permissionDenied, unavailable, invalidSnapshot
@@ -24,22 +25,30 @@ actor SpotifyDesktop {
     func authorize() throws {
         // A real read lets macOS show its consent prompt and verifies access.
         // Background reads only check permission and never request it.
-        _ = try execute("get player state")
+        _ = try execute(makeScript("get player state"))
     }
 
     func read() throws -> Playback {
         try checkPermission()
-        let result = try execute("""
+        // Reuse the compiled script, never the track data or automation permission.
+        let script = try playbackScript ?? makeScript("""
             if current track is missing value then return {}
             return {name of current track, artist of current track, artwork url of current track, spotify url of current track, duration of current track, player position, player state as text}
             """)
-        return try Self.decode(result)
+        do {
+            let playback = try Self.decode(execute(script))
+            playbackScript = script
+            return playback
+        } catch {
+            playbackScript = nil
+            throw error
+        }
     }
 
     func send(_ action: PlayerCommand) throws {
         try checkPermission()
         guard let command = Self.script(for: action) else { return }
-        _ = try execute(command)
+        _ = try execute(makeScript(command))
     }
 
     private func checkPermission() throws {
@@ -54,7 +63,7 @@ actor SpotifyDesktop {
         }
     }
 
-    private func execute(_ command: String) throws -> NSAppleEventDescriptor {
+    private func makeScript(_ command: String) throws -> NSAppleScript {
         let source = """
             if application id "com.spotify.client" is not running then error "Open Spotify Desktop to connect." number -600
             with timeout of 5 seconds
@@ -64,6 +73,10 @@ actor SpotifyDesktop {
             end timeout
             """
         guard let script = NSAppleScript(source: source) else { throw ConnectionError.invalidSnapshot }
+        return script
+    }
+
+    private func execute(_ script: NSAppleScript) throws -> NSAppleEventDescriptor {
         var error: NSDictionary?
         let result = script.executeAndReturnError(&error)
         if let error {

@@ -82,18 +82,18 @@ final class BridgeServer {
                 var buffer = accumulated
                 if let data { buffer.append(data) }
                 guard error == nil, buffer.count <= 81_920 else { self.finish(id); return }
-                if BridgeRequest(buffer) != nil {
-                    await self.respond(connection, id: id, buffer: buffer)
+                if let request = BridgeRequest(buffer) {
+                    await self.respond(connection, id: id, request: request)
                 } else if complete { self.finish(id) }
                 else { self.receive(connection, id: id, accumulated: buffer) }
             }
         }
     }
 
-    private func respond(_ connection: NWConnection, id: UUID, buffer: Data) async {
+    private func respond(_ connection: NWConnection, id: UUID, request: BridgeRequest) async {
         var status = "403 Forbidden"
         var body = Data("{}".utf8)
-        if let request = BridgeRequest(buffer), request.authorized(token: LocalBridge.token) {
+        if request.authorized(token: LocalBridge.token) {
             let command = PlayerCommand(rawValue: String(request.path.dropFirst("/command/".count)))
             if request.method == "POST", request.path == "/browser",
                let message = try? JSONDecoder().decode(BrowserMessage.self, from: request.body), let browserHandler {

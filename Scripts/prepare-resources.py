@@ -30,7 +30,7 @@ def prepare(root: Path) -> None:
     manifest = json.loads((source / 'manifest.template.json').read_text())
     manifest.update(version=version, version_name=display)
     (output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-    content = 'const readPlayback = () => JSON.parse(\n' + (source / 'player.js').read_text() + '\n);\n' + (source / 'content-tail.js').read_text()
+    content = 'const readPlayback = () => (\n' + (source / 'player.js').read_text() + '\n);\n' + (source / 'content-tail.js').read_text()
     (output / 'content.js').write_text(content)
     for name in ['worker.js', 'popup.html', 'popup.js']:
         shutil.copy2(source / name, output / name)

@@ -14,10 +14,15 @@ struct Playback: Codable, Equatable, Sendable {
     var message = "Waiting for Spotify connection."
 
     static func decode(_ data: Data) throws -> Playback {
-        // The browser response has no message; normalize it before decoding.
-        var object = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
-        if object["message"] == nil { object["message"] = "" }
-        return try JSONDecoder().decode(Playback.self, from: JSONSerialization.data(withJSONObject: object))
+        let decoder = JSONDecoder()
+        do {
+            return try decoder.decode(Playback.self, from: data)
+        } catch DecodingError.keyNotFound(let key, _) where key.stringValue == "message" {
+            // The browser response has no message; normalize it before decoding.
+            var object = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+            object["message"] = ""
+            return try decoder.decode(Playback.self, from: JSONSerialization.data(withJSONObject: object))
+        }
     }
 
     var displayTitle: String { title.isEmpty ? "Lunelio" : title }

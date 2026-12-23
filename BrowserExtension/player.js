@@ -51,8 +51,8 @@
   }
   const playing = navigator.mediaSession?.playbackState === 'playing' ||
     /pause/i.test(play?.getAttribute('aria-label') || '');
-  return JSON.stringify({ title, artist, artwork: art, trackURL, playing,
+  return { title, artist, artwork: art, trackURL, playing,
     position: time(document.querySelector('[data-testid="playback-position"]')?.textContent),
     duration: time(document.querySelector('[data-testid="playback-duration"]')?.textContent),
-    canControl: !!play && !play.disabled, updated: Date.now() / 1000, message: '' });
+    canControl: !!play && !play.disabled, updated: Date.now() / 1000, message: '' };
 })()

@@ -42,7 +42,6 @@ final class PlayerModel: ObservableObject {
             guard let self else { return }
             self.browserPlayback = self.browser.hasPlayer ? value : nil
             self.selectPlayback()
-            self.updatePolling()
         }
         do { try BrowserConnector.installHost() }
         catch { serverMessage = "Could not install the Chrome connector: " + error.localizedDescription }
@@ -64,8 +63,8 @@ final class PlayerModel: ObservableObject {
     }
 
     private func updatePolling() {
-        // Launch notifications and browser snapshots wake an otherwise idle companion.
-        guard browser.hasPlayer || (source != .browser && SpotifyDesktop.isRunning) else {
+        // Only Spotify Desktop needs polling. Chrome pushes changes to the bridge.
+        guard source != .browser, SpotifyDesktop.isRunning else {
             polling?.cancel()
             polling = nil
             return
@@ -73,13 +72,10 @@ final class PlayerModel: ObservableObject {
         guard polling == nil else { return }
         polling = Task { [weak self] in
             while !Task.isCancelled {
-                guard let self else { return }
-                self.browser.expire()
-                if self.source != .browser && (self.desktopPlayback != nil || SpotifyDesktop.isRunning) {
-                    await self.pollDesktop()
-                }
-                self.updatePolling()
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                guard let self, !Task.isCancelled else { return }
+                await self.pollDesktop()
+                if self.desktopPlayback == nil { self.updatePolling() }
             }
         }
     }

@@ -2,11 +2,28 @@ import SwiftUI
 import WidgetKit
 import AppIntents
 import AppKit
+import ImageIO
 
 struct MusicEntry: TimelineEntry {
+    static let mediumArtworkSize: CGFloat = 132
     var date: Date
     var playback: Playback
-    var artwork: Data?
+    let artwork: CGImage?
+
+    init(date: Date, playback: Playback, artwork data: Data? = nil, maxPixels: Int = 1024) {
+        self.date = date
+        self.playback = playback
+        guard let data, let source = CGImageSourceCreateWithData(data as CFData, nil) else {
+            artwork = nil
+            return
+        }
+        // Decode once at display resolution, including for views sharing the background.
+        artwork = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixels
+        ] as CFDictionary)
+    }
 }
 
 @MainActor
@@ -17,24 +34,26 @@ struct MusicProvider: @preconcurrency TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (MusicEntry) -> Void) {
         if context.isPreview { completion(placeholder(in: context)) }
-        else { load(completion) }
+        else { load(context, completion) }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<MusicEntry>) -> Void) {
-        load { entry in completion(Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(300)))) }
+        load(context) { entry in completion(Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(300)))) }
     }
 
-    private func load(_ completion: @escaping (MusicEntry) -> Void) {
+    private func load(_ context: Context, _ completion: @escaping (MusicEntry) -> Void) {
+        let side = context.family == .systemMedium ? MusicEntry.mediumArtworkSize
+            : max(context.displaySize.width, context.displaySize.height)
+        let maxPixels = side > 0 ? Int(ceil(side * 2)) : 1024
         Task {
             let playback = (try? await LocalBridge.request()) ?? Playback()
             var artwork: Data?
             if let url = URL(string: playback.artwork), url.scheme == "https",
                let host = url.host, host == "i.scdn.co" || host.hasSuffix(".scdn.co") {
                 if let (data, response) = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 5)),
-                   (response as? HTTPURLResponse)?.statusCode == 200, data.count < 5_000_000,
-                   NSImage(data: data) != nil { artwork = data }
+                   (response as? HTTPURLResponse)?.statusCode == 200, data.count < 5_000_000 { artwork = data }
             }
-            completion(MusicEntry(date: .now, playback: playback, artwork: artwork))
+            completion(MusicEntry(date: .now, playback: playback, artwork: artwork, maxPixels: maxPixels))
         }
     }
 }
@@ -59,7 +78,7 @@ struct MusicWidgetView: View {
     }
     private var small: Bool { family == .systemSmall }
     private var large: Bool { family == .systemLarge }
-    private let artworkSize: CGFloat = 132
+    private let artworkSize = MusicEntry.mediumArtworkSize
 
     private var surface: some View {
         LinearGradient(colors: dark ? [Color(white: 0.14), Color(white: 0.07)] : [.white, Color(white: 0.94)],
@@ -67,9 +86,9 @@ struct MusicWidgetView: View {
     }
 
     @ViewBuilder var widgetBackground: some View {
-        if small || large, let data = entry.artwork, let image = NSImage(data: data) {
+        if small || large, let image = entry.artwork {
             (dark ? Color.black : Color.white)
-                .overlay { Image(nsImage: image).resizable().scaledToFill() }
+                .overlay { Image(decorative: image, scale: 1).resizable().scaledToFill() }
                 .clipped()
                 .overlay {
                     // Fade toward the current surface to keep text readable over any cover.
@@ -233,11 +252,11 @@ struct MusicWidgetView: View {
 
     private var artwork: some View {
         Group {
-            if let data = entry.artwork, let image = NSImage(data: data) {
+            if let image = entry.artwork {
                 if large {
                     Color.white.opacity(0.001)
                 } else {
-                    Image(nsImage: image).resizable().scaledToFill()
+                    Image(decorative: image, scale: 1).resizable().scaledToFill()
                 }
             } else {
                 (large ? Color.clear : Color(white: dark ? 0.19 : 0.88)).overlay {

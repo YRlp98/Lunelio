@@ -9,13 +9,13 @@ See what’s playing and control Spotify from your Mac’s desktop or Notificati
 
 Lunelio is free and open source, with all features included. It’s designed to be lightweight and efficient. You don’t need Spotify Premium or an API key to use it, though Spotify’s own playback rules still apply.
 
-[![Release 1.1.0](https://img.shields.io/badge/release-v1.1.0-1DB954?style=flat-square)](https://github.com/YRlp98/Lunelio/releases/tag/v1.1.0)
+[![Release 1.1.1](https://img.shields.io/badge/release-v1.1.1-1DB954?style=flat-square)](https://github.com/YRlp98/Lunelio/releases/tag/v1.1.1)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1DB954?style=flat-square)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/YRlp98/Lunelio?style=flat-square&logo=github&label=stars)](https://github.com/YRlp98/Lunelio/stargazers)
 [![Release downloads](https://img.shields.io/github/downloads/YRlp98/Lunelio/total?style=flat-square&color=1DB954&label=release%20downloads "Downloads of all release files, including checksums")](https://github.com/YRlp98/Lunelio/releases)
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-555555?style=flat-square&logo=apple)](#current-support)
 
-[![Download for Mac](https://img.shields.io/badge/download-for%20Mac-1DB954?style=flat-square)](https://github.com/YRlp98/Lunelio/releases/download/v1.1.0/Lunelio-1.1.0.dmg)
+[![Download for Mac](https://img.shields.io/badge/download-for%20Mac-1DB954?style=flat-square)](https://github.com/YRlp98/Lunelio/releases/download/v1.1.1/Lunelio-1.1.1.dmg)
 
 ![Lunelio cover with dark macOS widgets playing Breathing Stone by Tenno](Docs/Images/lunelio-cover.webp)
 
@@ -26,7 +26,7 @@ Lunelio is free and open source, with all features included. It’s designed to 
 
 Support for other browsers and operating systems is planned.
 
-Current release: [1.1.0](https://github.com/YRlp98/Lunelio/releases/tag/v1.1.0), with update checks and a fix for connection recovery at startup. [Changelog](CHANGELOG.md#110--2026-11-20) · [All releases](https://github.com/YRlp98/Lunelio/releases).
+Lunelio [1.1.1](https://github.com/YRlp98/Lunelio/releases/tag/v1.1.1) sends fewer background updates in Chrome and sizes album art to fit each widget. [Changelog](CHANGELOG.md#111--2026-12-23) · [All releases](https://github.com/YRlp98/Lunelio/releases).
 
 ## Features
 
@@ -59,7 +59,7 @@ I’m working on improvements and new features.
 
 ## How to use
 
-Download [Lunelio-1.1.0.dmg](https://github.com/YRlp98/Lunelio/releases/download/v1.1.0/Lunelio-1.1.0.dmg), open it, and drag **Lunelio** to **Applications**. You don’t need Xcode to use the app.
+Download [Lunelio-1.1.1.dmg](https://github.com/YRlp98/Lunelio/releases/download/v1.1.1/Lunelio-1.1.1.dmg), open it, and drag **Lunelio** to **Applications**. You don’t need Xcode to use the app.
 
 The app is not notarized yet. See the [installation guide](Docs/Installing%20Lunelio.md) if macOS blocks it.
 
@@ -106,7 +106,7 @@ Open **Lunelio.xcodeproj**, select **Lunelio → My Mac**, then press **⌘R** t
 ./package.command # Create the installer in build/Downloads/
 ```
 
-The app, widget, and connector currently share version **1.1.0**, set in **Config/Version.xcconfig**.
+The app, widget, and connector share a version number set in **Config/Version.xcconfig**.
 
 See [Editing in Xcode](Docs/Editing%20in%20Xcode.md) for the code map and [Release Guide](Docs/Release%20Guide.md) for distribution details.
 

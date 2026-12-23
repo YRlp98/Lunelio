@@ -1,14 +1,33 @@
 
 let reporting = false;
+let lastReport;
+function steadyPlayback(current) {
+  if (!lastReport) return false;
+  const age = current.updated - lastReport.updated;
+  // Keep a heartbeat for reconnection. WidgetKit advances the clock between reports.
+  if (age < 0 || age >= 10 || current.playing !== lastReport.playing ||
+      current.title !== lastReport.title || current.artist !== lastReport.artist ||
+      current.artwork !== lastReport.artwork || current.trackURL !== lastReport.trackURL ||
+      current.duration !== lastReport.duration || current.canControl !== lastReport.canControl) return false;
+  if (!current.playing) return current.position === lastReport.position;
+  // Spotify reports whole seconds. A larger jump indicates a seek or stalled playback.
+  return Math.abs(current.position - lastReport.position - age) <= 1;
+}
 async function report() {
   if (reporting) return;
   reporting = true;
-  try { await chrome.runtime.sendMessage({kind:'snapshot',playback:readPlayback()}); }
-  catch { /* The extension may be reloaded while this tab remains open. */ }
+  try {
+    const playback = readPlayback();
+    if (steadyPlayback(playback)) return;
+    lastReport = playback;
+    await chrome.runtime.sendMessage({kind:'snapshot',playback});
+  }
+  catch { lastReport = undefined; /* The extension may be reloaded while this tab remains open. */ }
   finally { reporting = false; }
 }
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id || message.kind !== 'command') return;
+  lastReport = undefined;
   if (/^seek(?:0|[1-9]0|100)$/.test(message.action)) {
     const slider = document.querySelector('[data-testid="playback-progressbar"] input[type="range"]');
     const percent = Number(message.action.slice(4));

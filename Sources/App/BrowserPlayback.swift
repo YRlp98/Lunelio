@@ -3,6 +3,8 @@ import Foundation
 @MainActor
 final class BrowserPlayback {
     private var snapshots: [String: BrowserSnapshot] = [:]
+    private let snapshotLifetime: TimeInterval
+    private var expiry: Task<Void, Never>?
     private var active: String?
     var hasPlayer: Bool { active != nil }
     private var pending: (session: String, command: BrowserCommand, sent: Bool)?
@@ -11,6 +13,10 @@ final class BrowserPlayback {
     var onPlayback: ((Playback) -> Void)?
     var onOpen: (() -> Void)?
     var onError: ((String) -> Void)?
+
+    init(snapshotLifetime: TimeInterval = 90) {
+        self.snapshotLifetime = snapshotLifetime
+    }
 
     func receive(_ message: BrowserMessage) -> Data {
         guard !message.session.isEmpty, message.session.count < 100 else { return Data("{}".utf8) }
@@ -84,13 +90,27 @@ final class BrowserPlayback {
     }
 
     func expire(now: Date = .now) {
-        let cutoff = now.timeIntervalSince1970 - 90
+        let cutoff = now.timeIntervalSince1970 - snapshotLifetime
         guard snapshots.values.contains(where: { $0.playback.updated <= cutoff }) else { return }
         snapshots = snapshots.filter { $0.value.playback.updated > cutoff }
         selectPlayback()
     }
 
     private func selectPlayback() {
+        if snapshots.isEmpty {
+            expiry?.cancel()
+            expiry = nil
+        } else if expiry == nil {
+            // Recheck the oldest snapshot at its deadline, without resetting a timer on each report.
+            expiry = Task { [weak self] in
+                while let deadline = self?.nextExpiry {
+                    do { try await Task.sleep(for: .seconds(max(0, deadline.timeIntervalSinceNow))) }
+                    catch { return }
+                    guard !Task.isCancelled else { return }
+                    self?.expire()
+                }
+            }
+        }
         let best = snapshots.max { left, right in
             let l = left.value.playback, r = right.value.playback
             if l.playing != r.playing { return !l.playing }
@@ -99,6 +119,11 @@ final class BrowserPlayback {
         }
         active = best?.key
         onPlayback?(best?.value.playback ?? Playback(message: "Reload Spotify in Chrome to connect."))
+    }
+
+    private var nextExpiry: Date? {
+        guard let oldest = snapshots.values.lazy.map({ $0.playback.updated }).min() else { return nil }
+        return Date(timeIntervalSince1970: oldest + snapshotLifetime)
     }
 
     func send(_ action: PlayerCommand) async throws {

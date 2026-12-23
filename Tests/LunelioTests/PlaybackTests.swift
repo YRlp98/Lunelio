@@ -9,9 +9,11 @@ func playbackTests() async throws {
     #expect(decoded.title == "A \"song\" 🎵" && decoded.progress == 0.5 && decoded.message == "")
     #expect(decoded.trackURL == nil && decoded.spotifyURL == nil)
     #expect(decoded.optionsVisible == nil)
-    var options = decoded; options.optionsVisible = true
+    var options = decoded; options.optionsVisible = true; options.message = "Ready"
     let decodedOptions = try Playback.decode(JSONEncoder().encode(options))
     #expect(decodedOptions.optionsVisible == true)
+    #expect(decodedOptions.message == "Ready")
+    #expect(throws: DecodingError.self) { try Playback.decode(Data("{}".utf8)) }
     let appURL = URL(fileURLWithPath: "/Applications/Lunelio.app")
     #expect(LocalBridge.companionAppURL(for: appURL) == appURL)
     #expect(LocalBridge.companionAppURL(for: appURL.appendingPathComponent("Contents/PlugIns/SpotifyMiniWidget.appex"))?.path == appURL.path)

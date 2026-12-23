@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.1](https://github.com/YRlp98/Lunelio/releases/tag/v1.1.1) — 2026-12-23
+
+### Performance
+
+- The Chrome connector sends fewer updates while a song plays steadily or stays paused. It still reports track changes, pauses and seeks as they happen.
+- When you use only the web player, the Mac app no longer wakes up every two seconds to check the connection.
+- Lunelio reuses the Spotify Desktop script between checks. It still checks permission and reads fresh track details each time.
+- The widget loads album art at the size it needs. The app and widget also do less work when reading playback updates.
+
 ## [1.1.0](https://github.com/YRlp98/Lunelio/releases/tag/v1.1.0) — 2026-11-20
 
 ### Added
